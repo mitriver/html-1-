@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>지원자 up순위</title>
+    <style>
+        :root {
+            --bg: #050810; --card: #111727; --accent: #3b82f6; --gold: #fbbf24;
+            --border: #1e263d; --text: #ffffff; --dim: #94a3b8; --pass: #10b981;
+        }
+        body { background: var(--bg); color: var(--text); font-family: 'Pretendard', sans-serif; margin: 0; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        
+        /* 탭 스타일 */
+        .tabs { display: flex; gap: 8px; margin-bottom: 20px; background: rgba(255,255,255,0.05); padding: 5px; border-radius: 10px; }
+        .tab-btn { 
+            flex: 1; background: none; border: none; color: var(--dim); font-size: 16px; font-weight: bold; 
+            cursor: pointer; padding: 12px; transition: 0.3s; border-radius: 8px;
+        }
+        .tab-btn.active { background: var(--accent); color: white; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3); }
+
+        .header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 15px; padding: 0 5px; }
+        .list-box { background: var(--card); border-radius: 12px; border: 1px solid var(--border); overflow: hidden; }
+        .row { 
+            display: grid; grid-template-columns: 75px 1fr 140px; 
+            padding: 14px 15px; border-bottom: 1px solid var(--border); align-items: center; 
+        }
+        
+        .row.pass-ticket { background: rgba(16, 185, 129, 0.08); border-left: 4px solid var(--pass); }
+        .row.top-25 { background: rgba(59, 130, 246, 0.03); }
+        
+        .rank { font-weight: 800; color: var(--dim); text-align: center; font-size: 14px; }
+        .top-25 .rank { color: var(--gold); }
+        .pass-ticket .rank { color: var(--pass); }
+
+        .name-box { font-size: 16px; font-weight: 600; display: flex; align-items: center; }
+        .score-box { text-align: right; font-weight: bold; color: var(--accent); font-family: monospace; font-size: 16px; }
+        
+        .badge { font-size: 11px; padding: 3px 7px; border-radius: 4px; color: white; margin-left: 10px; font-weight: bold; }
+        .badge-confirm { background: var(--accent); }
+        .badge-ticket { background: var(--pass); }
+        
+        .divider { background: #1e263d; color: var(--dim); text-align: left; padding: 10px 20px; font-size: 13px; font-weight: bold; }
+        .status { font-size: 12px; color: var(--pass); display: flex; align-items: center; gap: 5px; }
+        .dot { width: 8px; height: 8px; background: var(--pass); border-radius: 50%; display: inline-block; animation: blink 1.5s infinite; }
+        @keyframes blink { 50% { opacity: 0.3; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('confirmed')">확정명단</button>
+        <button class="tab-btn" onclick="switchTab('all')">전체 순위 (147명)</button>
+    </div>
+
+    <div class="header">
+        <div>
+            <h2 id="tab-title" style="margin:0; font-size: 26px; letter-spacing: -1px;">지원자 up순위</h2>
+            <div class="status"><span class="dot"></span> 5초마다 데이터 업데이트 중</div>
+        </div>
+    </div>
+
+    <div class="list-box" id="ranking-list">
+        </div>
+</div>
+
+<script>
+    let currentTab = 'confirmed';
+    let players = [
+        {n:"빙밍_", v:16819}, {n:"따린", v:16708}, {n:"마이곰이_", v:14513}, {n:"하로하!", v:13823}, {n:"민결희", v:13374},
+        {n:"한둬얼", v:12375}, {n:"문모모", v:12179}, {n:"단츄♪", v:11860}, {n:"깡담비", v:11803}, {n:"모카:b", v:11530},
+        {n:"햇비", v:11460}, {n:"최또", v:11448}, {n:"거대별", v:11397}, {n:"단즈_", v:11279}, {n:"데스해머쵸로", v:11261},
+        {n:"빅토리~!", v:11218}, {n:"예다.", v:11169}, {n:"봄세이", v:11137}, {n:"한결___", v:11125}, {n:"마왕0216", v:11117},
+        {n:"뽀린걸", v:11117}, {n:"구슬요", v:11105}, {n:"여르미_", v:11099}, {n:"시리안_레인", v:11098}, {n:"독고혜지_", v:11096},
+        {n:"꿈틀__", v:11094}, {n:"백하♥", v:10781}, {n:"유키라", v:9333}, {n:"유샥크", v:8399}, {n:"미르_MIR", v:8068},
+        {n:"윤이제", v:7713}, {n:"유시노_리냐", v:7530}, {n:"힌콕", v:7236}, {n:"달타!", v:7076}, {n:"쿠우♪", v:6936},
+        {n:"류채아", v:6616}, {n:"또오냥♥", v:6310}, {n:"냐냐", v:5880}, {n:"미현영♡", v:5696}, {n:"베베리", v:5649},
+        {n:"김웰로", v:5410}, {n:"냥냥두둥", v:5211}, {n:"임하밍", v:5030}, {n:"파니_", v:4855}, {n:"한아밍", v:4640},
+        {n:"스위데", v:4465}, {n:"솜먕", v:4450}, {n:"고여름_", v:4315}, {n:"하치_HACHI", v:4205}, {n:"아야네_세나", v:4058},
+        {n:"송소미!", v:4018}, {n:"_녹초", v:3921}, {n:"카푸_", v:3744}, {n:"연토리뿡치", v:3706}, {n:"호발☆", v:3478},
+        {n:"큐랑", v:3476}, {n:"비즈니스킴-", v:3287}, {n:"망야_", v:3248}, {n:"하루비_", v:3181}, {n:"카나시", v:3178},
+        {n:"빈스", v:3136}, {n:"다시바", v:3004}, {n:"베이♬", v:2956}, {n:"난워니", v:2860}, {n:"묭씨", v:2856},
+        {n:"강희또", v:2808, pass:true}, {n:"히누히누", v:2769}, {n:"물초코", v:2764}, {n:"김세노", v:2750}, {n:"S.드라구노프", v:2717},
+        {n:"몽나_", v:2613}, {n:"아마데우스최", v:2570}, {n:"찰리씨", v:2537}, {n:"코코미짱", v:2446}, {n:"데네브.", v:2436},
+        {n:"섄디한", v:2356}, {n:"우앵두!", v:2310}, {n:"야구자", v:2304}, {n:"심양홍", v:2301}, {n:"딸기슈몽이♡", v:2290},
+        {n:"철도왕길버트", v:2276}, {n:"제이404", v:2270}, {n:"나몽♥", v:2251}, {n:"나리$", v:2233}, {n:"마왕이노리!", v:2231},
+        {n:"에이레네", v:2217}, {n:"히어로레드", v:2187}, {n:"와앙이♬", v:2107}, {n:"아르바_", v:2063}, {n:"투미츠", v:2038},
+        {n:"니즈__", v:2012}, {n:"김-부각", v:1996}, {n:"클라비스", v:1976}, {n:"후룽카카", v:1950}, {n:"보디가드불독", v:1909},
+        {n:"돗챠", v:1860}, {n:"진희이니타", v:1807}, {n:"리브레ㆍ", v:1765}, {n:"목츄리", v:1763}, {n:"수셈이", v:1761},
+        {n:"버드_♥", v:1694}, {n:"힙비", v:1689}, {n:"리리하", v:1527}, {n:"돝돝Dotdot", v:1522}, {n:"삐요코", v:1514},
+        {n:"아이덴큐", v:1489}, {n:"프하", v:1441}, {n:"빙꾸!", v:1422}, {n:"이루희", v:1414}, {n:"너보링", v:1409},
+        {n:"루센_", v:1406}, {n:"제갈_통", v:1372}, {n:"베지♥", v:1370}, {n:"푸마고치", v:1289}, {n:"지한이또", v:1260},
+        {n:"해나땅", v:1249, pass:true}, {n:"철쑤_", v:1246}, {n:"페닷", v:1238}, {n:"찐랑", v:1233}, {n:"마또", v:1226},
+        {n:"다룽.", v:1198}, {n:"찌로³", v:1147}, {n:"슈슈슈앙", v:1141}, {n:"손진석.", v:1113}, {n:"시트리", v:1078},
+        {n:"달해_", v:1073}, {n:"바먀", v:1065}, {n:"뿌요", v:1064}, {n:"리츠_LITZ", v:1031}, {n:"루루시", v:1020},
+        {n:"너구리아", v:1004}, {n:"베쿠♬", v:947}, {n:"도히짠", v:903}, {n:"뚜닝", v:882}, {n:"에망", v:876},
+        {n:"쏭아야", v:874}, {n:"지앤*", v:870}, {n:"쿠아♪", v:853}, {n:"코에♬", v:832}, {n:"란다_", v:812},
+        {n:"숙희!", v:774}, {n:"비재", v:750}, {n:"메리*", v:744}, {n:"베니_VENY", v:739}, {n:"미미MIMI#", v:714},
+        {n:"나예", v:694}, {n:"쪼아나♥", v:650}
+    ];
+
+    function switchTab(tab) {
+        currentTab = tab;
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        
+        // 탭 버튼 활성화 로직
+        const btns = document.querySelectorAll('.tab-btn');
+        if(tab === 'confirmed') btns[0].classList.add('active');
+        else btns[1].classList.add('active');
+        
+        updateDisplay();
+    }
+
+    function renderRow(p, rankLabel) {
+        const isTop25 = typeof rankLabel === 'number' && rankLabel <= 25;
+        const isPass = p.pass === true;
+        return `
+            <div class="row ${isPass ? 'pass-ticket' : (isTop25 ? 'top-25' : '')}">
+                <div class="rank">${isPass ? 'PASS' : rankLabel}</div>
+                <div class="name-box">
+                    ${p.n} 
+                    ${isPass ? '<span class="badge badge-ticket">확정권</span>' : (isTop25 ? '<span class="badge badge-confirm">합격권</span>' : '')}
+                </div>
+                <div class="score-box">👍 ${p.v.toLocaleString()}</div>
+            </div>
+        `;
+    }
+
+    function updateDisplay() {
+        const listContainer = document.getElementById('ranking-list');
+        players.sort((a, b) => b.v - a.v);
+        let html = "";
+        
+        if (currentTab === 'confirmed') {
+            html += `<div class="divider">순위 기준 확정 (TOP 25)</div>`;
+            for (let i = 0; i < 25; i++) {
+                if(players[i]) html += renderRow(players[i], i + 1);
+            }
+            html += `<div class="divider">확정권 사용 멤버</div>`;
+            players.filter(p => p.pass).forEach(p => {
+                html += renderRow(p, 'PASS');
+            });
+        } else {
+            players.forEach((p, i) => {
+                html += renderRow(p, i + 1);
+                if (i === 24) html += `<div class="divider">26위 이하 지원자</div>`;
+            });
+        }
+        listContainer.innerHTML = html;
+    }
+
+    // 5초 간격 실시간 점수 변동 시뮬레이션
+    setInterval(() => {
+        players.forEach(p => p.v += Math.floor(Math.random() * 5));
+        updateDisplay();
+    }, 5000);
+
+    updateDisplay();
+</script>
+</body>
+</html>
